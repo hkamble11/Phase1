@@ -32,6 +32,8 @@ contract Voting {
 
     // bill
     mapping(uint => Bill) public bill;
+    // bill result
+    mapping(uint => string ) public result;
     // . Events
     event Oppose(address indexed _address);
     event Favor(address indexed _address);
@@ -74,11 +76,12 @@ contract Voting {
 
     }   
     // Information anout the bill
-    function informationOfBill(uint _bill_id) public returns(Bill memory){
+    function informationOfBill(uint _bill_id) public view returns(Bill memory){
+        require(msg.sender !=  address(0), "Incorrect address");
         return bill[_bill_id];
     }
 
-    // ---------Lock Sabha Memeber voting 
+    // --------- Lock Sabha Memeber voting ------
     function lockSabhaMemebrVotingFavor(uint _bill_id, uint vote) public {
         if(isLockSabha[msg.sender] != true) {
             revert noMember("You are not the MP of Lock Sabha ", msg.sender);
@@ -86,16 +89,16 @@ contract Voting {
         voteCountForLockSabha[_bill_id].l_favor_vote += vote;
         voteCountForLockSabha[_bill_id].total_vote += 1;
     }
+    // -- -- -- Lock Sabha Against Voting ------
     function lockSabhaMemebrVotingAgainst(uint _bill_id, uint vote) public {
         if(isLockSabha[msg.sender] != true) {
             revert noMember("You are not the MP of Lock Sabha ", msg.sender);
         }
         voteCountForLockSabha[_bill_id].l_against_vote += vote;
         voteCountForLockSabha[_bill_id].total_vote += 1;
-
     }
 
-    // --- --- --- Rajya Sabha member votion 
+    // --- --- --- Rajya Sabha member Voting ------ 
      function rajyaSabhaMemebrVotingFavor(uint _bill_id, uint vote) public {
         if(isLockSabha[msg.sender] != true) {
             revert noMember("You are not the MP of Lock Sabha ", msg.sender);
@@ -104,6 +107,8 @@ contract Voting {
         voteCountForRajyaSabha[_bill_id].total_vote += 1;
 
      }
+
+     // Rajya Sabha Against Voting
     function rajyaSabhaMemebrVotingAgainst(uint _bill_id, uint vote) public {
         if(isLockSabha[msg.sender] != true) {
             revert noMember("You are not the MP of Lock Sabha ", msg.sender);
@@ -113,12 +118,22 @@ contract Voting {
         
     }
     // --- Vote Counting and Winner 
-    function voteCount(uint _bill_id) public {
+    function voteCounting(uint _bill_id) public {
         require(msg.sender == Speaker, "You are not Speaker");
-        uint lock;
-        uint lock_rajya_total;
-        if(voteCountForLockSabha[_bill_id].l_favor_vote > voteCountForLockSabha[_bill_id].l_against_vote) {
-            
+
+        if(voteCountForLockSabha[_bill_id].l_favor_vote > voteCountForLockSabha[_bill_id].l_against_vote
+         && voteCountForRajyaSabha[_bill_id].r_favor_vote > voteCountForRajyaSabha[_bill_id].r_against_vote) {
+            result[_bill_id] = "Pass";
+        }else{
+            result[_bill_id] = "Fail";
         }
+
     }
+
+    // bill Result 
+    function billResult(uint _bill_id) public view returns(string memory) {
+        require(msg.sender !=  address(0), "Incorrect address");
+        return result[_bill_id];
+    }
+    
 }
