@@ -17,7 +17,7 @@ contract Voting {
     struct VoteCountForLockSabha {uint l_favor_vote; uint l_against_vote; uint total_vote;}
     struct VoteCountForRajyaSabha {uint r_favor_vote; uint r_against_vote; uint total_vote;}
     // . Enums
-    enum BillStatus { Active , Complete, Expire }
+    enum BillStatus {Active, Complete, Expire}
 
     // . Mappings and Arrays
     mapping(address => Lock) public lockSabha;
@@ -32,8 +32,14 @@ contract Voting {
 
     // bill
     mapping(uint => Bill) public bill;
-    // bill result
-    mapping(uint => string ) public result;
+    // Bill result 
+    mapping(uint => string) public billResult;
+    // bill history of lock sabha
+    struct LockVotersHistory {address voterAddres; uint voterDecision;}
+    mapping(uint => LockVotersHistory []) public lockVotersHistory;
+    // bill history of rajya sabha
+    struct RajyaVotersHistory {address voterAddres; uint voterDecision;}
+    mapping(uint => RajyaVotersHistory []) public rajyaVotersHistory;
     // . Events
     event Oppose(address indexed _address);
     event Favor(address indexed _address);
@@ -45,6 +51,7 @@ contract Voting {
     constructor() {Speaker = msg.sender;}
 
     // . Functions
+    // Lock sabha Member
     function lockSabha_Member(string memory _name, uint _number) public {
         require(isLockSabha[msg.sender], "You alreday memeber of the parliment");
         require(!isRajyaSabha[msg.sender], "You are member of the Rajya Sabha");
@@ -81,24 +88,32 @@ contract Voting {
         return bill[_bill_id];
     }
 
-    // --------- Lock Sabha Memeber voting ------
+    // --------- Lock Sabha Memeber voting  favor ------
     function lockSabhaMemebrVotingFavor(uint _bill_id, uint vote) public {
+        require(vote == 1, "Wrong Vote");
         if(isLockSabha[msg.sender] != true) {
             revert noMember("You are not the MP of Lock Sabha ", msg.sender);
         }
         voteCountForLockSabha[_bill_id].l_favor_vote += vote;
         voteCountForLockSabha[_bill_id].total_vote += 1;
+
+        
     }
     // -- -- -- Lock Sabha Against Voting ------
     function lockSabhaMemebrVotingAgainst(uint _bill_id, uint vote) public {
+        require(vote == 0, "Wrong Vote");
+
         if(isLockSabha[msg.sender] != true) {
             revert noMember("You are not the MP of Lock Sabha ", msg.sender);
         }
         voteCountForLockSabha[_bill_id].l_against_vote += vote;
         voteCountForLockSabha[_bill_id].total_vote += 1;
+
+        lockVotersHistory[_bill_id].push(LockVotersHistory(msg.sender, vote));
+
     }
 
-    // --- --- --- Rajya Sabha member Voting ------ 
+    // --- --- --- Rajya Sabha member Voting Favor ------ 
      function rajyaSabhaMemebrVotingFavor(uint _bill_id, uint vote) public {
         if(isLockSabha[msg.sender] != true) {
             revert noMember("You are not the MP of Lock Sabha ", msg.sender);
@@ -106,6 +121,7 @@ contract Voting {
         voteCountForRajyaSabha[_bill_id].r_against_vote += vote;
         voteCountForRajyaSabha[_bill_id].total_vote += 1;
 
+        rajyaVotersHistory[_bill_id].push(RajyaVotersHistory(msg.sender, vote));
      }
 
      // Rajya Sabha Against Voting
@@ -118,22 +134,24 @@ contract Voting {
         
     }
     // --- Vote Counting and Winner 
-    function voteCounting(uint _bill_id) public {
+    function voteResult(uint _bill_id) public {
         require(msg.sender == Speaker, "You are not Speaker");
 
         if(voteCountForLockSabha[_bill_id].l_favor_vote > voteCountForLockSabha[_bill_id].l_against_vote
          && voteCountForRajyaSabha[_bill_id].r_favor_vote > voteCountForRajyaSabha[_bill_id].r_against_vote) {
-            result[_bill_id] = "Pass";
+            billResult[_bill_id] = "Pass";
         }else{
-            result[_bill_id] = "Fail";
+            billResult[_bill_id] = "Fail";
         }
 
     }
 
     // bill Result 
-    function billResult(uint _bill_id) public view returns(string memory) {
+    function billResultandHistoyofVotes(uint _bill_id) public view returns(string memory ,LockVotersHistory [] memory, RajyaVotersHistory [] memory) {
         require(msg.sender !=  address(0), "Incorrect address");
-        return result[_bill_id];
+        return (billResult[_bill_id],lockVotersHistory[_bill_id], rajyaVotersHistory[_bill_id]);
     }
     
+
+   
 }
