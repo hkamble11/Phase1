@@ -30,3 +30,4 @@ contract SimplePayment {
     require(success, "Transfer failed");
 
 }
+}
