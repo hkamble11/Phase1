@@ -146,12 +146,11 @@ contract Voting {
 
     }
 
-    // bill Result 
-    function billResultandHistoyofVotes(uint _bill_id) public view returns(string memory ,LockVotersHistory [] memory, RajyaVotersHistory [] memory) {
+    // --- Bill Result ---
+    function billResultandHistoyofVotes(uint _bill_id) public view returns(string memory, LockVotersHistory [] memory,
+     RajyaVotersHistory [] memory) {
         require(msg.sender !=  address(0), "Incorrect address");
         return (billResult[_bill_id],lockVotersHistory[_bill_id], rajyaVotersHistory[_bill_id]);
     }
     
-
-   
-}
+} 
