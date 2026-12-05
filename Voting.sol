@@ -96,7 +96,6 @@ contract Voting {
         }
         voteCountForLockSabha[_bill_id].l_favor_vote += vote;
         voteCountForLockSabha[_bill_id].total_vote += 1;
-
         
     }
     // -- -- -- Lock Sabha Against Voting ------
@@ -152,5 +151,9 @@ contract Voting {
         require(msg.sender !=  address(0), "Incorrect address");
         return (billResult[_bill_id],lockVotersHistory[_bill_id], rajyaVotersHistory[_bill_id]);
     }
-    
+
+    function closeBill(uint _bill_id) public {
+        require(Speaker == msg.sender, "Only Speaker can close the bill");
+        delete bill[_bill_id];
+    }
 } 
