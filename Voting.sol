@@ -48,7 +48,14 @@ contract Voting {
     event Oppose(address indexed _address);
     event Favor(address indexed _address);
     // . Modifiers
-
+    modifier votingPeriodHadClosed(uint _bill_id) {
+        // Check the bill exist or not 
+        require(billNumber > _bill_id && _bill_id > 0, "Bill does not exist");
+        // Check the bill currently Active or not 
+        require(bill[_bill_id].status == BillStatus.Introduce || bill[_bill_id].status == BillStatus.Active, 
+        "Voting period is closed");
+        _;
+    }
     // Custom Errors
     error noMember(string reason , address caller);
     // . Constructor
@@ -96,8 +103,10 @@ contract Voting {
         return bill[_bill_id];
     }
 
-    // --------- Lock Sabha Memeber voting  favor ------
-    function lockSabhaMemebrVotingFavor(uint _bill_id) public {
+    // --------- Lock Sabha Memeber voting favor ------
+    function lockSabhaMemebrVotingFavor(uint _bill_id) public votingPeriodHadClosed(_bill_id){
+        require(!hasVotedLock[_bill_id][msg.sender], "You had voted" );
+      
         if(isLockSabha[msg.sender] != true) {
             revert noMember("You are not the MP of Lock Sabha ", msg.sender);
         }
@@ -111,7 +120,9 @@ contract Voting {
     }
     // -- -- -- Lock Sabha Against Voting ------
 
-    function lockSabhaMemebrVotingAgainst(uint _bill_id) public {
+    function lockSabhaMemebrVotingAgainst(uint _bill_id) public votingPeriodHadClosed(_bill_id){
+        require(!hasVotedLock[_bill_id][msg.sender], "You had Voted");
+
         if(isLockSabha[msg.sender] != true) {
             revert noMember("You are not the MP of Lock Sabha ", msg.sender);
         }
@@ -122,11 +133,11 @@ contract Voting {
 
         hasVotedLock[_bill_id][msg.sender] = true;
         bill[_bill_id].status = BillStatus.Active;
-
     }
 
     // --- --- --- Rajya Sabha member Voting Favor --- --- 
-     function rajyaSabhaMemebrVotingFavor(uint _bill_id) public {
+     function rajyaSabhaMemebrVotingFavor(uint _bill_id) public votingPeriodHadClosed(_bill_id){
+        require(!hasVotedRajya[_bill_id][msg.sender], "You had Voted");
 
         if(isRajyaSabha[msg.sender] != true) {
             revert noMember("You are not the MP of Lock Sabha ", msg.sender);
@@ -143,8 +154,9 @@ contract Voting {
 
      // ---- ---- ---- Rajya Sabha Against Voting ---- ---- ---- 
 
-    function rajyaSabhaMemebrVotingAgainst(uint _bill_id) public {
-        
+    function rajyaSabhaMemebrVotingAgainst(uint _bill_id) public votingPeriodHadClosed(_bill_id){
+        require(!hasVotedRajya[_bill_id][msg.sender], "You had Voted");
+
         if(isRajyaSabha[msg.sender] != true) {
             revert noMember("You are not the MP of Lock Sabha ", msg.sender);
         }
@@ -152,7 +164,7 @@ contract Voting {
         voteCountForRajyaSabha[_bill_id].total_vote += 1;
 
         rajyaVotersHistory[_bill_id].push(RajyaVotersHistory(msg.sender, 0));
-        
+
         hasVotedRajya[_bill_id][msg.sender] = true;
         bill[_bill_id].status = BillStatus.Active;
     }
@@ -171,16 +183,14 @@ contract Voting {
     }
 
     // --- --- --- Bill Result --- --- --- --- 
-    function billResultandHistoyofVotes(uint _bill_id) public returns(string memory, LockVotersHistory [] memory,
+    function billResultandHistoyofVotes(uint _bill_id) public view  returns(string memory, LockVotersHistory [] memory,
      RajyaVotersHistory [] memory) {
         require(msg.sender !=  address(0), "Incorrect address");
-        bill[_bill_id].status = BillStatus.Complete;
         return (billResult[_bill_id],lockVotersHistory[_bill_id], rajyaVotersHistory[_bill_id]);
     }
 
     function closeBill(uint _bill_id) public {
         require(Speaker == msg.sender, "Only Speaker can close the bill");
-        delete bill[_bill_id];
         bill[_bill_id].status = BillStatus.Expire;
     }
 }
