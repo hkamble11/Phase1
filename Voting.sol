@@ -13,11 +13,11 @@ contract Voting {
     // Rajya Sabha Members
     struct Rajya {string name; string title; uint number; address r_addressOf_MP; }
     // Bill
-    struct Bill {string billName; string explainBill; address billProposersAddress; }
+    struct Bill {string billName; string explainBill; address billProposersAddress; BillStatus status; }
     struct VoteCountForLockSabha {uint l_favor_vote; uint l_against_vote; uint total_vote;}
     struct VoteCountForRajyaSabha {uint r_favor_vote; uint r_against_vote; uint total_vote;}
     // . Enums
-    enum BillStatus {Active, Complete, Expire}
+    enum BillStatus {Introduce, Active, Complete, Expire}
 
     // . Mappings and Arrays
     mapping(address => Lock) public lockSabha;
@@ -53,7 +53,7 @@ contract Voting {
     // . Functions
     // Lock sabha Member
     function lockSabha_Member(string memory _name, uint _number) public {
-        require(isLockSabha[msg.sender], "You alreday memeber of the parliment");
+        require(!isLockSabha[msg.sender], "You alreday memeber of the parliment");
         require(!isRajyaSabha[msg.sender], "You are member of the Rajya Sabha");
         lockSabha[msg.sender] = Lock(_name, "Lock Sabha", _number, msg.sender);   
         
@@ -61,18 +61,19 @@ contract Voting {
         isLockSabha[msg.sender] = true;                 
     }
 
+    // Rajya sabha Member
     function rajyaSabha_Member(string memory _name, uint _number) public {
-        require(isRajyaSabha[msg.sender], "You are member of the Rajya Sabha");
+        require(!isRajyaSabha[msg.sender], "You are member of the Rajya Sabha");
         require(!isLockSabha[msg.sender], "You alreday memeber of the parliment");
         rajyaSabha[msg.sender] = Rajya(_name, "Rajya Sabha", _number, msg.sender);  
 
         // Registration Confirm 
-        isRajyaSabha[msg.sender] = true;                 
+        isRajyaSabha[msg.sender] = true;  
     }
     
-    //--- propose the bill
+    // --- propose the bill
     function proposeTheBill(string memory _billName, string memory _explainBill) public {
-        if(isLockSabha[msg.sender] != true || isRajyaSabha[msg.sender] != true) {
+        if(!isLockSabha[msg.sender] && !isRajyaSabha[msg.sender]) {
             revert("You are not the MP So you can not Propose the bill");
         }
         require(msg.sender != Speaker, "You are speaker you can not propose the. Bill");
@@ -81,57 +82,80 @@ contract Voting {
         bill[billNumber].explainBill= _explainBill;
         bill[billNumber].billProposersAddress = msg.sender;
 
+        bill[billNumber].status = BillStatus.Introduce;
+
+        billNumber++;
     }   
-    // Information anout the bill
+    // --- Information anout the bill
     function informationOfBill(uint _bill_id) public view returns(Bill memory){
         require(msg.sender !=  address(0), "Incorrect address");
         return bill[_bill_id];
     }
 
     // --------- Lock Sabha Memeber voting  favor ------
-    function lockSabhaMemebrVotingFavor(uint _bill_id, uint vote) public {
-        require(vote == 1, "Wrong Vote");
+    function lockSabhaMemebrVotingFavor(uint _bill_id) public {
         if(isLockSabha[msg.sender] != true) {
             revert noMember("You are not the MP of Lock Sabha ", msg.sender);
         }
-        voteCountForLockSabha[_bill_id].l_favor_vote += vote;
-        voteCountForLockSabha[_bill_id].total_vote += 1;
+             voteCountForLockSabha[_bill_id].l_favor_vote += 1;
+             voteCountForLockSabha[_bill_id].total_vote += 1;
+    
+        lockVotersHistory[_bill_id].push(LockVotersHistory(msg.sender, 1));
         
+        bill[_bill_id].status = BillStatus.Active;
     }
     // -- -- -- Lock Sabha Against Voting ------
-    function lockSabhaMemebrVotingAgainst(uint _bill_id, uint vote) public {
-        require(vote == 0, "Wrong Vote");
 
+    function lockSabhaMemebrVotingAgainst(uint _bill_id) public {
+       
         if(isLockSabha[msg.sender] != true) {
+
             revert noMember("You are not the MP of Lock Sabha ", msg.sender);
         }
-        voteCountForLockSabha[_bill_id].l_against_vote += vote;
-        voteCountForLockSabha[_bill_id].total_vote += 1;
+             voteCountForLockSabha[_bill_id].l_against_vote += 1;
+             voteCountForLockSabha[_bill_id].total_vote += 1;
+    
 
-        lockVotersHistory[_bill_id].push(LockVotersHistory(msg.sender, vote));
+        lockVotersHistory[_bill_id].push(LockVotersHistory(msg.sender, 0));
+
+        bill[_bill_id].status = BillStatus.Active;
 
     }
 
-    // --- --- --- Rajya Sabha member Voting Favor ------ 
-     function rajyaSabhaMemebrVotingFavor(uint _bill_id, uint vote) public {
-        if(isLockSabha[msg.sender] != true) {
+    // --- --- --- Rajya Sabha member Voting Favor --- --- 
+     function rajyaSabhaMemebrVotingFavor(uint _bill_id) public {
+
+        if(isRajyaSabha[msg.sender] != true) {
             revert noMember("You are not the MP of Lock Sabha ", msg.sender);
         }
-        voteCountForRajyaSabha[_bill_id].r_against_vote += vote;
+        
+        voteCountForRajyaSabha[_bill_id].r_favor_vote += 1;
         voteCountForRajyaSabha[_bill_id].total_vote += 1;
+    
 
-        rajyaVotersHistory[_bill_id].push(RajyaVotersHistory(msg.sender, vote));
+        rajyaVotersHistory[_bill_id].push(RajyaVotersHistory(msg.sender, 1));
+        
+        bill[_bill_id].status = BillStatus.Active;
      }
 
-     // Rajya Sabha Against Voting
-    function rajyaSabhaMemebrVotingAgainst(uint _bill_id, uint vote) public {
-        if(isLockSabha[msg.sender] != true) {
+     // ---- ----- ----- Rajya Sabha Against Voting ---- ---- ---- 
+
+    function rajyaSabhaMemebrVotingAgainst(uint _bill_id) public {
+        
+        if(isRajyaSabha[msg.sender] != true) {
             revert noMember("You are not the MP of Lock Sabha ", msg.sender);
         }
-        voteCountForRajyaSabha[_bill_id].r_against_vote += vote;
+
+        voteCountForRajyaSabha[_bill_id].r_against_vote +=1 ;
         voteCountForRajyaSabha[_bill_id].total_vote += 1;
-        
+
+        rajyaVotersHistory[_bill_id].push(RajyaVotersHistory(msg.sender, 0));
+
+
+        bill[_bill_id].status = BillStatus.Active;
+
     }
+
     // --- Vote Counting and Winner 
     function voteResult(uint _bill_id) public {
         require(msg.sender == Speaker, "You are not Speaker");
@@ -143,17 +167,21 @@ contract Voting {
             billResult[_bill_id] = "Fail";
         }
 
+        bill[_bill_id].status = BillStatus.Complete;
+
     }
 
-    // --- Bill Result ---
-    function billResultandHistoyofVotes(uint _bill_id) public view returns(string memory, LockVotersHistory [] memory,
+    // --- --- --- Bill Result --- --- --- --- 
+    function billResultandHistoyofVotes(uint _bill_id) public returns(string memory, LockVotersHistory [] memory,
      RajyaVotersHistory [] memory) {
         require(msg.sender !=  address(0), "Incorrect address");
+        bill[_bill_id].status = BillStatus.Complete;
         return (billResult[_bill_id],lockVotersHistory[_bill_id], rajyaVotersHistory[_bill_id]);
     }
 
     function closeBill(uint _bill_id) public {
         require(Speaker == msg.sender, "Only Speaker can close the bill");
         delete bill[_bill_id];
+        bill[_bill_id].status = BillStatus.Expire;
     }
-} 
+}
