@@ -12,16 +12,21 @@ contract SimplePayment {
     // Mapping
     mapping(address => Payment) public history;
     // Events
+    function sendPayment(address _receiver) public payable {
 
-    // Payment function
-   function sendPayment(address _receiver) public payable {
-        require(_receiver != address(0), "Invalid receiver");
-        require(msg.value > 0, "Zero payment");
-        (bool success,) = payable(_receiver).call{value: msg.value}("");
-        require(success, "Transfer failed");
+    // 1. Checks
+    require(_receiver != address(0), "Invalid receiver");
+    require(msg.value > 0, "Zero payment");
 
-     }
+    // 2. Effects
+    history[msg.sender] = Payment(
+        msg.sender,
+        _receiver,
+        msg.value
+    );
 
-
+    // 3. Interaction
+    (bool success,) = payable(_receiver).call{value: msg.value}("");
+    require(success, "Transfer failed");
 
 }
