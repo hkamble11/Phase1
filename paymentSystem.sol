@@ -3,8 +3,6 @@ pragma solidity ^0.8.26;
 
 contract SimplePayment {
 
-    // State variables
-    
     // Struct
     struct Payment {
         address sender;
@@ -16,8 +14,14 @@ contract SimplePayment {
     // Events
 
     // Payment function
-    function sender() public {
+   function sendPayment(address _receiver) public payable {
+        require(_receiver != address(0), "Invalid receiver");
+        require(msg.value > 0, "Zero payment");
+        (bool success,) = payable(_receiver).call{value: msg.value}("");
+        require(success, "Transfer failed");
 
-    }
+     }
+
+
 
 }
