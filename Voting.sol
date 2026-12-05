@@ -40,6 +40,10 @@ contract Voting {
     // bill history of rajya sabha
     struct RajyaVotersHistory {address voterAddres; uint voterDecision;}
     mapping(uint => RajyaVotersHistory []) public rajyaVotersHistory;
+
+    // HAs Voted here
+    mapping(uint => mapping(address => bool)) public hasVotedLock;
+    mapping(uint => mapping(address => bool)) public hasVotedRajya;
     // . Events
     event Oppose(address indexed _address);
     event Favor(address indexed _address);
@@ -102,22 +106,21 @@ contract Voting {
     
         lockVotersHistory[_bill_id].push(LockVotersHistory(msg.sender, 1));
         
+        hasVotedLock[_bill_id][msg.sender] = true;
         bill[_bill_id].status = BillStatus.Active;
     }
     // -- -- -- Lock Sabha Against Voting ------
 
     function lockSabhaMemebrVotingAgainst(uint _bill_id) public {
-       
         if(isLockSabha[msg.sender] != true) {
-
             revert noMember("You are not the MP of Lock Sabha ", msg.sender);
         }
              voteCountForLockSabha[_bill_id].l_against_vote += 1;
              voteCountForLockSabha[_bill_id].total_vote += 1;
     
-
         lockVotersHistory[_bill_id].push(LockVotersHistory(msg.sender, 0));
 
+        hasVotedLock[_bill_id][msg.sender] = true;
         bill[_bill_id].status = BillStatus.Active;
 
     }
@@ -132,28 +135,26 @@ contract Voting {
         voteCountForRajyaSabha[_bill_id].r_favor_vote += 1;
         voteCountForRajyaSabha[_bill_id].total_vote += 1;
     
-
         rajyaVotersHistory[_bill_id].push(RajyaVotersHistory(msg.sender, 1));
         
+        hasVotedRajya[_bill_id][msg.sender] = true;
         bill[_bill_id].status = BillStatus.Active;
      }
 
-     // ---- ----- ----- Rajya Sabha Against Voting ---- ---- ---- 
+     // ---- ---- ---- Rajya Sabha Against Voting ---- ---- ---- 
 
     function rajyaSabhaMemebrVotingAgainst(uint _bill_id) public {
         
         if(isRajyaSabha[msg.sender] != true) {
             revert noMember("You are not the MP of Lock Sabha ", msg.sender);
         }
-
         voteCountForRajyaSabha[_bill_id].r_against_vote +=1 ;
         voteCountForRajyaSabha[_bill_id].total_vote += 1;
 
         rajyaVotersHistory[_bill_id].push(RajyaVotersHistory(msg.sender, 0));
-
-
+        
+        hasVotedRajya[_bill_id][msg.sender] = true;
         bill[_bill_id].status = BillStatus.Active;
-
     }
 
     // --- Vote Counting and Winner 
@@ -166,9 +167,7 @@ contract Voting {
         }else{
             billResult[_bill_id] = "Fail";
         }
-
         bill[_bill_id].status = BillStatus.Complete;
-
     }
 
     // --- --- --- Bill Result --- --- --- --- 
