@@ -13,6 +13,9 @@ contract CrowdFunding {
         uint storeCampaignAmount;
         CampaignStatus status;
     }
+    // Custom error
+    error checkTheCampaignOnwer(address _add, string message);
+    // Modifer 
     modifier campaignExist(uint _campaign_id) {
         require(campaign_ID <  _campaign_id, "Sorry,this campaign id does not exist");
         _;
@@ -23,6 +26,13 @@ contract CrowdFunding {
 
     mapping(uint => Campaign) public campaign;
     mapping(uint => bool) public isCampaignExist;
+
+    struct ContributerData {
+        address contributerAddress;
+        uint contributerAmount;
+    }
+
+    mapping(uint => ContributerData) public contributerData;
 
     // Check the Campaign Details
     function checkCampaignDetails(uint _campaign_id) public view
@@ -44,6 +54,7 @@ contract CrowdFunding {
 
         isCampaignExist[campaign_ID] = true;
 
+        emit CampaignCreated(campaign_ID,  msg.sender);
         campaign_ID++;
 
     }
@@ -64,6 +75,50 @@ contract CrowdFunding {
         }else{
             campaign[_campaign_id].status = CampaignStatus.Ended;
         }
-       
+        // Contributer data 
+        contributerData[_campaign_id].contributerAddress = msg.sender;
+        contributerData[_campaign_id].contributerAmount = msg.value;
+
+        /// 
+        emit Donate(_campaign_id, msg.sender);
     } 
+    
+    // withdrawFunds
+    function withdrawFunds(uint _campaign_id) public payable campaignExist(_campaign_id){  
+        // Check 
+        require(isCampaignExist[_campaign_id], "Campaign does not Exist");
+        if(msg.sender != campaign[_campaign_id].campaignCreator) {
+            revert checkTheCampaignOnwer(msg.sender, "You are not the Creator of this Campaign");
+        }
+        if(campaign[_campaign_id].status != CampaignStatus.Ended) {
+            revert("Campaign still Gooing on, So You cna not withdral the Funds");
+        }
+
+        // Effect 
+        campaign[_campaign_id].storeCampaignAmount -= msg.value;
+        // Interaction 
+
+        (bool success,) = payable(msg.sender).call{value:msg.value}("");
+        require(success, "Transfer Failed");
+
+    }
+
+    // claimRefund 
+    function claimRefund(uint _campaign_id) public payable campaignExist(_campaign_id){
+        // Check
+        require(contributerData[_campaign_id].contributerAddress == msg.sender, "You data is not available ");
+        if(msg.value > contributerData[_campaign_id].contributerAmount) {
+            revert("Insufficient Balance");
+        }
+       if(campaign[_campaign_id].status == CampaignStatus.Ended) {
+            revert("Campaign has ended now you can not get Refund you money this the Policy here");
+        }
+        // effect
+        contributerData[_campaign_id].contributerAmount -= msg.value;
+        campaign[_campaign_id].storeCampaignAmount -= msg.value;
+
+        // intercation 
+        (bool success,) = payable(msg.sender).call{value: msg.value}("");
+        require(success, "Transfer failed");
+    }
 }
