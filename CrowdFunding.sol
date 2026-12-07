@@ -17,12 +17,12 @@ contract CrowdFunding {
     error checkTheCampaignOnwer(address _add, string message);
     // Modifer 
     modifier campaignExist(uint _campaign_id) {
-        require(campaign_ID <  _campaign_id, "Sorry,this campaign id does not exist");
+        require(campaign_ID > _campaign_id, "Sorry,this campaign id does not exist");
         _;
     }
     // Events 
     event Donate(uint indexed campaign_id, address indexed donerAddress);
-    event CampaignCreated(uint indexed creator, address indexed creatorAddress);
+    event CampaignCreated(uint indexed campaignId, address indexed creatorAddress);
 
     mapping(uint => Campaign) public campaign;
     mapping(uint => bool) public isCampaignExist;
@@ -118,5 +118,13 @@ contract CrowdFunding {
         // intercation 
         (bool success,) = payable(msg.sender).call{value: msg.value}("");
         require(success, "Transfer failed");
+    }
+
+    // Creator of the campaign want to StopCampaign
+    function stopCampaign(uint _campaign_id) public {
+        require(campaign_ID > _campaign_id, "Id does not exist");
+        require(campaign[_campaign_id].campaignCreator == msg.sender, "You are not the Creator");
+        require(campaign[_campaign_id].status == CampaignStatus.Active,"Campaign already ended");
+        campaign[_campaign_id].status = CampaignStatus.Ended;
     }
 }
