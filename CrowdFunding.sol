@@ -43,7 +43,6 @@ contract CrowdFunding {
     // Create the campaign details 
     function createCampaign(string memory _name, uint _amountforCampaign, uint _timeLimitForCampaign)
      public {
-        require(address(0) != campaign[campaign_ID].campaignCreator, "Not Valid");
 
         campaign[campaign_ID].campaignCreator = msg.sender;
         campaign[campaign_ID].campaignName = _name;
@@ -66,7 +65,7 @@ contract CrowdFunding {
         if(campaign[_campaign_id].status != CampaignStatus.Active) {
             revert("Campaign has ended");
         }
-        if(campaign[_campaign_id].timeLimitForCampaign > block.timestamp) { 
+        if(campaign[_campaign_id].timeLimitForCampaign <= block.timestamp) { 
             revert ("The Funding Event is Ended");
         }
         
@@ -97,7 +96,6 @@ contract CrowdFunding {
         // Effect 
         campaign[_campaign_id].storeCampaignAmount -= msg.value;
         // Interaction 
-
         (bool success,) = payable(msg.sender).call{value:msg.value}("");
         require(success, "Transfer Failed");
 
