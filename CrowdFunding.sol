@@ -5,6 +5,7 @@ pragma solidity ^0.8.26;
 contract CrowdFunding { 
     uint public campaign_ID;
     enum CampaignStatus {Active, Ended}
+
     struct Campaign {
         address campaignCreator;
         string campaignName;
@@ -32,7 +33,7 @@ contract CrowdFunding {
         uint contributerAmount;
     }
 
-    mapping(uint => ContributerData) public contributerData;
+    mapping(uint => mapping(address => ContributerData)) public contributerData;
 
     // Check the Campaign Details
     function checkCampaignDetails(uint _campaign_id) public view
@@ -75,15 +76,14 @@ contract CrowdFunding {
             campaign[_campaign_id].status = CampaignStatus.Ended;
         }
         // Contributer data 
-        contributerData[_campaign_id].contributerAddress = msg.sender;
-        contributerData[_campaign_id].contributerAmount = msg.value;
+        contributerData[_campaign_id][msg.sender].contributerAddress = msg.sender;
+        contributerData[_campaign_id][msg.sender].contributerAmount += msg.value;
 
         /// 
         emit Donate(_campaign_id, msg.sender);
     } 
-    
     // withdrawFunds
-    function withdrawFunds(uint _campaign_id) public payable campaignExist(_campaign_id){  
+    function withdrawFunds(uint _campaign_id, uint _amount) public payable campaignExist(_campaign_id){  
         // Check 
         require(isCampaignExist[_campaign_id], "Campaign does not Exist");
         if(msg.sender != campaign[_campaign_id].campaignCreator) {
@@ -92,27 +92,25 @@ contract CrowdFunding {
         if(campaign[_campaign_id].status != CampaignStatus.Ended) {
             revert("Campaign still Gooing on, So You cna not withdral the Funds");
         }
-
         // Effect 
-        campaign[_campaign_id].storeCampaignAmount -= msg.value;
+        campaign[_campaign_id].storeCampaignAmount -= _amount;
         // Interaction 
         (bool success,) = payable(msg.sender).call{value:msg.value}("");
         require(success, "Transfer Failed");
 
     }
-
     // claimRefund 
     function claimRefund(uint _campaign_id) public payable campaignExist(_campaign_id){
         // Check
-        require(contributerData[_campaign_id].contributerAddress == msg.sender, "You data is not available ");
-        if(msg.value > contributerData[_campaign_id].contributerAmount) {
+        require(contributerData[_campaign_id][msg.sender].contributerAddress == msg.sender, "You data is not available ");
+        if(msg.value > contributerData[_campaign_id][msg.sender].contributerAmount) {
             revert("Insufficient Balance");
         }
        if(campaign[_campaign_id].status == CampaignStatus.Ended) {
             revert("Campaign has ended now you can not get Refund you money this the Policy here");
         }
         // effect
-        contributerData[_campaign_id].contributerAmount -= msg.value;
+        contributerData[_campaign_id][msg.sender].contributerAmount -= msg.value;
         campaign[_campaign_id].storeCampaignAmount -= msg.value;
 
         // intercation 
@@ -127,4 +125,5 @@ contract CrowdFunding {
         require(campaign[_campaign_id].status == CampaignStatus.Active,"Campaign already ended");
         campaign[_campaign_id].status = CampaignStatus.Ended;
     }
+    // 
 }
