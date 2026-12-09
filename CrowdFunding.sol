@@ -95,7 +95,7 @@ contract CrowdFunding {
         // Effect 
         campaign[_campaign_id].storeCampaignAmount -= _amount;
         // Interaction 
-        (bool success,) = payable(msg.sender).call{value:msg.value}("");
+        (bool success,) = payable(msg.sender).call{value:_amount}("");
         require(success, "Transfer Failed");
 
     }
