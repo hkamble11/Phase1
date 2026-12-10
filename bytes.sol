@@ -25,3 +25,19 @@ function justPreviousHash() public view returns(bytes32){
  }
 
 }
+
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.26;
+
+contract encodedD {
+
+    bytes public hhh;
+
+    // --
+    function encodeData(uint _a, uint _b) public {
+        hhh =  abi.encode(_a, _b);
+    }
+   
+    // --- 
+    
+}
