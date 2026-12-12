@@ -11,7 +11,7 @@ pragma solidity ^0.8.32;
 contract documentHash {
 
     // state 
-    uint public document_id;
+    uint public document_id = 1;
     // struct 
     struct Document{
         address ownerOfDocument;
@@ -22,16 +22,38 @@ contract documentHash {
     }
     // mapping 
     mapping(uint => Document) public document;
+    mapping(uint => bool) public isAvailable;
     // function
 
-    function createData(string memory _document_name, string memory document_data) public {
+    function createHash(string memory _document_name, string memory document_data) external {
+        require(!isAvailable[document_id], "This id alreday availabe in the data base");
+
         document[document_id].ownerOfDocument = msg.sender;
         document[document_id].documentName = _document_name;
         document[document_id].documentData = bytes(document_data);
 
         document[document_id].documentHash = keccak256( document[document_id].documentData);
         document[document_id].timeStamp = block.timestamp;
+
+        isAvailable[document_id]  = true;
+        // -- 
+        document_id++;
     } 
 
-    
+    function verifyDocument(uint documentID, string memory checkTheData) external view returns(string memory result, bool){
+        require(isAvailable[documentID], "Id is not Available");
+
+        if (keccak256(bytes(checkTheData)) != document[documentID].documentHash) {
+            return ("Document is not valid", false);
+        }else {
+            return ("Document is valid", true);
+        }
+    }
+    // getDocument
+    function getDocument(uint documentID) external view returns(string memory , bytes32){
+        return (document[documentID].documentName, document[documentID].documentHash);
+    }
+    // calculateHash internal
+    // validateDocument private
+
 }
